@@ -1,5 +1,170 @@
 # Changelog
 
+## 0.8.0-dev.13 — Workstation interface
+
+- Advance the development build to versionCode 26.
+- No changes to the updater, signing, update channels or the audio engine. Recording,
+  recovery, processing and export logic is unchanged; only its presentation moved
+  into the new layouts.
+
+### Interface
+
+- New OLED-black workstation theme: true-black backgrounds, near-black panels with
+  thin borders, and Steel Blue (`#769DB8`) for interactive controls and selection.
+  Cyan stays the colour of audio data: the waveform and the first track.
+  Informational icons are neutral grey; disabled controls are visibly dimmed.
+- Shared bottom navigation for Editor, Multitrack, Library and Settings. The
+  selected destination shows an outlined pill; labels that do not fit at large
+  text sizes wrap onto two lines instead of shrinking.
+- Editor: waveform-first layout. A compact header for the loaded file with a
+  visible Close audio action, a waveform that fills the remaining space, compact
+  transport, an adaptive tool grid and slimmer naming, output and export panels.
+  Recovery information is kept.
+- Multitrack: timeline-first layout. The ruler sits at the top and stacked lanes
+  fill the screen with a narrow track column. Clip gestures are horizontal only,
+  so vertical swipes scroll the lanes. The Add Track / zoom / Export Mix toolbar
+  does not reflow while zooming.
+- Library: dense rows (format, name, duration, size and date). A row reopens the
+  file in the Editor; sharing stays a separate action. Permission, loading, error
+  and empty states are compact panels, with an Allow access button.
+- Settings: compact rows. Development builds show a DEVELOPMENT badge next to
+  the version; stable builds, and versions that cannot be read, show the
+  version alone.
+- The About dialog's links use the new Steel Blue control colour; the Update and
+  About dialogs are otherwise unchanged.
+
+### Fixes
+
+- Multitrack no longer crashes on long arrangements at high zoom (for example
+  20 minutes at 240 px/s). The timeline now lays out only the visible part of the
+  arrangement, so arrangements of many hours scroll and zoom normally across the
+  whole 6–240 px/s range. Zooming keeps the moment at the left edge in place, and
+  the scroll position is clamped when an arrangement gets shorter.
+- A clip whose start is scrolled far off-screen no longer shows a stray fragment
+  of its name at the left edge of the lane.
+- The mute button of a muted track now looks disabled while lanes are disabled
+  (while an operation is running or recovery is shown) instead of staying
+  highlighted.
+- Library: the system-bar insets are no longer applied twice.
+- Multitrack: Export Mix now reports its result where you are. On long or
+  many-track arrangements the toolbar sits far below the status line, so a
+  blocked or finished mix could look like no response. Every outcome (nothing to
+  mix, blocked by an unavailable audio file, saved, failed) now also appears in a
+  message bar at the bottom of the Multitrack screen, at any scroll position. The
+  bar uses the dark workstation colours without an extra outline, has a dismiss
+  button and stays for about ten seconds. Only the newest result is shown: a new
+  outcome replaces the current or any pending one, so an older result never
+  appears after a newer one. Mixing itself is unchanged: muted tracks are left
+  out, and an unmuted track with an unavailable audio file still blocks the mix.
+
+### Not yet available in Multitrack
+
+These are planned and not part of this build; the interface shows no controls for
+them:
+
+- playback and a moving playhead
+- Solo
+- Split, Duplicate and Delete for clips
+- undo / redo
+- deleting tracks
+
+### Known limitations
+
+- The timeline no longer shows Android's stretch effect at its scroll edges.
+- Accessibility scroll actions move the timeline in one step instead of animating.
+- At extreme zoom, a very long clip's waveform can look coarse.
+- When the page is scrolled to the very end, the Export Mix message bar briefly
+  covers the bottom toolbar row until it times out or is dismissed.
+
+## 0.8.0-dev.12 — Hardened development updates
+
+- Advance the development build to versionCode 25. This is the first development release offered to 0.8.0-dev.11 through the in-app updater.
+- Make update downloads cancellable: when the updater is left, the download is abandoned at once and disconnected, it stops writing at its next read, and its staging directory is deleted. Each download is staged in its own directory and deleted on failure or cancellation; a stale download can no longer delete, overwrite or reuse another download's verified files.
+- Reject manifest bytes that are not valid UTF-8 instead of replacing them, and report malformed update URLs as invalid.
+- Document the redirect trust policy for release downloads.
+- Bind manifest APK and signature URLs to the exact Resound GitHub repository, release tag and asset name; preserve trusted HTTPS download redirects.
+- Parse manifests once with shared strict syntax and numeric types across JVM and Android. Reject decoded duplicate keys, trailing content, lenient syntax, non-ASCII numeric/escape digits and unpaired surrogates; retain schema-2 validation and bound nesting and numeric ranges.
+- Add focused host tests for strict parsing, release URL binding, UTF-8, cancellation and per-download staging, including loopback-socket tests of the real download loop.
+
+## 0.8.0-dev.11 — Standards-compliant development updates
+
+- Advance the development build to versionCode 24.
+- Add a development update channel: release-signed `-dev` builds check `releases/development/release-manifest.json`; stable builds keep `releases/update.json`. DEV TEST builds never check for updates.
+- Adopt the Typezer∅ release manifest (schema revision 2) with strict parsing, updater protocol 1, numeric version ordering, channel and `minimumVersion` checks.
+- Verify a detached RSA-SHA256 release signature against the pinned Resound release key, plus exact file names, sizes and SHA-256 checksums, before handing an update to Android's installer.
+- Fix update downloads from GitHub Releases: follow up to five redirects, each only to an explicitly trusted HTTPS host (adds `release-assets.githubusercontent.com`).
+- Require the downloaded APK to be `com.typezero.resound`, to carry the announced version with a newer version code, and to be signed only with the Resound release certificate.
+- Remove staged update downloads after a failed download, when the update dialog closes and at startup.
+- Add focused host tests for manifests, version ordering, channels, trusted redirects, tamper rejection and update identity.
+
+## 0.8.0-dev.10 — Close audio, compact Editor and filename options
+
+- Advance the development build to versionCode 23.
+
+### Filename options
+
+- Simplify the optional naming panel: a filename field (empty = automatic), a collapsible Filename options section with Date, Time and Duration checkboxes (plus Trim range on Editor exports), a live preview with labelled example values, and Use automatic naming. Checkboxes add or remove the existing tokens without duplicating them or discarding typed text, and follow manually typed tokens.
+- Remove the Format option. A trailing `$FORMAT` in saved patterns is no longer repeated before the real file extension (`take_$FORMAT` saves as `take.m4a`); saved patterns are kept unchanged.
+
+### Compact empty Editor (P3)
+
+- With no audio loaded, hide the waveform, transport, tools and export panels and show full-width Record and Open audio actions, keeping status, recording naming, Recent Recording and recovery cards. Loading audio restores the full workspace; Close audio returns to the compact screen.
+
+### Initial publication naming (P2)
+
+- Add optional collapsed recording-name and export-new-copy panels on API 29+. Empty patterns keep the existing automatic timestamp/random naming; recovery Save and API 26–28 retain automatic naming and the existing legacy publication path.
+- Share literal/token validation and preview for `$DATE`, `$TIME`, `$DURATION`, `$FORMAT` and real Trim-only `$TRIM` ranges. Freeze recording choices/local time before capture and export choices/time before processing. Resolve duration from completed output metadata; unavailable/invalid values fall back nonfatally to automatic naming. Convert previews follow the selected output extension.
+- Persist recording/export preferences with platform SharedPreferences on serialized application-owned IO; preference loading never blocks Record or Stop. No rename, relocation, draft/receipt schema, capture-format or navigation changes.
+- Serialize participating Resound API 29+ publications from insert through write/finalization/readback or failure cleanup. This is a Resound-controlled concurrency contract, not exclusion against other applications/providers. Read the provider-assigned filename/path after finalization; metadata-read failure keeps published audio, reports an unknown filename and cannot substitute a requested name into Recent. Original-byte receipt verification remains independent.
+- Add focused host naming, preference ordering/restart and bounded production-gate regressions. Android/Compose/provider behavior remains unverified without device testing; no version bump, APK or device work.
+
+### Close audio (P1)
+
+- Add a labeled Close audio action for a loaded, idle Editor source. Reserve the Editor against recording/publication/other busy work, revoke preview readiness, and await the existing owned playback retirement before clearing source, waveform, selection and playhead. Successful close returns to the top with Open, Record and any Recent shortcut available.
+- Preserve published audio, recovery drafts, receipts and Recent references. Cancellation, retirement timeout or native cleanup failure must not clear the loaded source; failures keep readable inline feedback. No native ownership, recovery, capture or navigation architecture changes.
+- Consume Library open requests once at load admission using request identities. Accepted requests cannot replay after Close or tab navigation; stale acknowledgements cannot consume a newer same-file selection. Admission is not a claim of decode/playback success.
+- Add focused host regressions for busy guards, retirement ordering/failure/cancellation, existing owned native release, reopening after retirement and one-shot/stale Library requests. Compose layout, provider behavior and interactive audio/device validation remain unverified; no version bump or APK/device work.
+
+### Unavailable Recent Recording feedback
+
+- Keep failed Recent Reopen feedback on the card as a readable “File unavailable” state with moved/deleted/access guidance, Retry and Clear Recent instead of leaving an unchanged Reopen action. The notice remains until explicit success, clearing, or a new successful recording during the current app process; no background scan or media-health claim is added.
+- Clear Recent removes only the app-owned recent reference on IO, retaining all audio and recovery drafts. Clearing persists across restart; stale callbacks and older in-flight metadata cannot restore the cleared shortcut. Failed removal keeps the card with readable retry feedback.
+- Add focused host regressions for missing/denied references, successful retry, reference-only clearing/restart, stale work, cancellation and clear failure. No recording/publication/recovery format changes; device validation remains pending.
+
+
+## 0.8.0-dev.9 — Recent Recording
+
+- Advance the development build to versionCode 22 for controlled validation using the existing isolated DEV TEST package.
+
+- Remember the published location of the last successfully stopped and verified recording in a small app-private atomic reference. Failed/cancelled or untracked publication keeps the previous reference; a shortcut-write failure is reported separately from successful audio publication.
+- Show a Recent Recording card when the Editor is idle with no source loaded, with completed date/time, name and known duration/format/channel details. Reopen uses the existing metadata, waveform and preview pipeline; unavailable media keeps its reference for retry and never earns a false success from path existence alone.
+- Keep Recent Recording separate from Unsaved Recordings recovery. No audio duplicates, format changes, deletion, migration, continuous scan or automatic overwrite. Omit illustrative waveforms and defer History because the current Library lists all exports without a recording-history filter.
+- Derive Editor, Settings, Library and About destination labels from the existing variant output folder without changing actual publication paths.
+- Add focused host regressions for persistence/restart, publication outcomes, cancellation/ordering, reference bounds, Reopen readiness and production/devtest destination labels. Interactive recording, provider/metadata and Reopen workflows require separate manual device validation.
+
+## 0.8.0-dev.8 — recording-recovery health
+
+- Advance the development build to versionCode 21 for controlled validation using the existing isolated DEV TEST package.
+
+- Label recovery drafts Unverified until checked. Explicit Open/Save recheck an admitted, read-only local file on IO for an audio track, positive duration and a bounded first encoded sample; metadata/sample inspection alone never claims playback or full-file integrity.
+- Keep apparently damaged/incomplete drafts and the current Editor source when Open finds no usable media. Only a ready preview with a real, nonempty decoded waveform earns “Playable preview — last check”; readiness/preparation failure or later player failure revokes that label.
+- Keep original-byte Save available for nonempty damaged/unverified drafts, with a playback warning and the existing verified-publication duplicate guard. Uncertain read cleanup protects the recovery lease before cancellation/dispatcher return and skips preview/publication work.
+- Add focused host JUnit policy/store/admission regressions. Android extractor/codec behavior and device playback/lifecycle validation remain unverified; no repair, format switch, background scan or draft-schema change.
+
+## Unreleased — player / waveform readiness (Phase 1)
+
+- Bind Editor Play and Seek to the prepared source, invalidating old playback only after valid metadata is accepted. Preparation failure keeps the new metadata/real waveform and reports Playback unavailable.
+- Retire native preview players on an owned IO worker outside the readiness monitor, releasing directly without an invalid pause of prepared or failed players. Source adoption waits cooperatively up to 5 seconds for retirement; cancellation, timeout or cleanup failure keeps the prior identity unavailable instead of displaying a new source over old playback. Disposal revokes immediately while late preparation/cleanup remains owned.
+- Keep waveform availability independent of playback; decode failures no longer manufacture synthetic amplitudes. Synthetic development previews carry provenance.
+- Register codec ownership before configure/start, clean resources independently, propagate cancellation, and bound cooperative decode waiting (5 seconds without progress / 120 seconds overall). Native vendor calls cannot be hard-preempted.
+- Add focused host regressions for source switching, readiness, native transport errors, cancellation, ownership, PCM folding and bounded waits. Device playback/lifecycle validation is not claimed.
+
+## Unreleased — recording-draft safety
+
+- Retain original recording drafts during Editor startup, disposal and source switching; receipts no longer authorize automatic deletion.
+- Verify finalized, readable, byte-identical publication copies before tracking or hiding a duplicate. Malformed, missing, denied or unverifiable destinations keep drafts recoverable.
+- Add host regressions for cold-owner recovery, verification failures, receipt bounds and retained publication originals. Android provider/device verification remains pending review and explicit authorization.
+
 ## 0.8.0-dev.6
 
 - Prepared the standalone Resound repository for its GitHub mirror.

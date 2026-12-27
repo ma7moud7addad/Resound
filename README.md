@@ -40,16 +40,18 @@ The app is intentionally **local-first**:
 - audio processing stays on the device
 - releases are distributed as signed APKs through GitHub Releases
 
-## Premium studio interface
+## Workstation interface
 
-Resound's 0.8 development line rebuilt the application around a dark studio
-interface with its signal-teal waveform identity, clearer transport controls,
-real tool hierarchy, and a consistent Editor / Multitrack / Library / Settings
-shell.
+Since 0.8.0-dev.13, Resound uses an OLED-black workstation interface: true-black
+backgrounds, near-black panels, Steel Blue interactive controls and a cyan
+waveform. Editor, Multitrack, Library and Settings share one bottom navigation,
+the Editor is waveform-first and Multitrack is timeline-first.
 
 <p align="center">
-  <img src="docs/design/Resound-premium-mockup.png" width="920" alt="Resound premium interface design" />
+  <img src="docs/design/Resound-premium-mockup.png" width="920" alt="Earlier Resound 0.8 design concept (not a screenshot of the current interface)" />
 </p>
+
+<p align="center"><sub>Earlier 0.8 design concept; the current interface differs.</sub></p>
 
 ## Features
 
@@ -60,6 +62,7 @@ shell.
 - live playhead and selection playback
 - open audio or supported video through Android's system picker
 - reopen exported audio directly from the Library
+- Close audio returns to a compact start screen focused on Record and Open
 
 ### Audio tools
 
@@ -72,10 +75,13 @@ shared `Music/Resound` collection.
 
 ### Recording
 
-- one-tap voice recording
-- AAC/M4A output
-- recorded audio can load directly into the Editor
-- recordings are retained in the Resound output library
+- one-tap voice recording with AAC/M4A output
+- recordings publish to the Resound output library when you stop
+- optional filename with Date, Time and Duration options and a live preview
+  (Android 10+; empty means automatic naming)
+- Recent Recording shortcut to reopen the last recording
+- unfinished recordings are kept as recovery drafts that can be opened,
+  saved or discarded
 
 ### Multitrack
 
@@ -84,9 +90,14 @@ shared `Music/Resound` collection.
 - drag clips along the timeline
 - visible clip-edge trim handles
 - start / duration / end readout for selected clips
-- synchronized horizontal scroll and zoom
+- synchronized horizontal scroll and zoom (6–240 px/s), including arrangements
+  many hours long
 - per-track mute controls
 - FFmpeg mixdown export
+
+Not yet available in Multitrack: playback and a moving playhead, Solo, Split,
+Duplicate, Delete, undo / redo and track deletion. The interface does not show
+controls for them; listen to an arrangement by exporting the mix.
 
 ### Library
 
@@ -102,24 +113,28 @@ Loaded audio can be published and set as the Android system ringtone.
 
 ### Secure updater
 
-Resound includes a user-initiated sideload updater designed around signed GitHub
-Release assets. Before Android is allowed to install an update, Resound verifies:
+Resound includes a user-initiated sideload updater that follows the
+[Typezer∅ Release Standards](https://github.com/MikereDD/Typezero-Release-Standards)
+(release manifest schema revision 2). Before Android is allowed to install an
+update, Resound verifies:
 
-- HTTPS-only release URLs
-- SHA-256 of the downloaded APK
-- expected Android package name
-- signing certificate match with the currently installed Resound build
+- HTTPS-only URLs on trusted GitHub hosts, including every redirect
+- the release manifest: app, platform, architecture, channel, updater protocol
+  and a version that is newer under Typezer∅ numeric version ordering
+- exact APK and signature file names, sizes and SHA-256 checksums
+- a detached release signature made with the pinned Resound release key
+- the Android package name, the announced version, a newer version code and the
+  pinned Resound APK signing certificate, matching the installed build
 
 There are no silent updates and no automatic downgrades.
 
 ## Project status
 
-**Current development source:** `0.8.0-dev.6` (`versionCode 19`)
+**Current development source:** `0.8.0-dev.13` (`versionCode 26`)
 
-The core editing, recording, playback, ringtone, multitrack, Library, and updater
-workflows are implemented and have undergone real-device testing. The current
-work is release-readiness testing for the first standalone GitHub Release in the
-0.8 line.
+The 0.8 line is in development. Development builds are published as GitHub
+**pre-releases**; they are tested on a real device, but not every workflow is
+validated on every build. See [`CHANGELOG.md`](CHANGELOG.md) for details.
 
 ## Releases
 
@@ -127,11 +142,28 @@ Signed APKs are published **only through GitHub Releases**:
 
 **https://github.com/MikereDD/Resound/releases**
 
-APK binaries are intentionally not stored in the Git repository. The updater
-manifest remains in source control while each release APK and its checksum are
-attached to the corresponding GitHub Release.
+APK binaries are intentionally not stored in the Git repository. Each release
+APK is attached to the matching GitHub Release together with its SHA-256
+checksum, detached release signature, release manifest, release notes and
+validation record.
 
-Resound currently targets **arm64-v8a** devices and is intended for sideloading.
+Resound currently targets **arm64-v8a** devices and is intended for sideloading:
+download the APK from the release page and allow your browser or file manager
+to install unknown apps when Android asks.
+
+### Production and DEV TEST builds
+
+| | Production | DEV TEST |
+|---|---|---|
+| App name | Resound | Resound DEV TEST |
+| Package | `com.typezero.resound` | `com.typezero.resound.devtest` |
+| Output folder | `Music/Resound` | `Music/Resound DEV TEST` |
+| Signing | release key | Android debug key |
+| In-app updater, ringtone | enabled | disabled |
+| Published on GitHub Releases | yes | no — local testing only |
+
+The two packages install side by side and never share data. A DEV TEST APK
+cannot update or replace a production installation.
 
 ## Build from source
 
@@ -148,6 +180,14 @@ Build a debug APK with a locally installed Gradle:
 ```bash
 gradle :app:assembleDebug
 ```
+
+Build the isolated DEV TEST variant instead:
+
+```bash
+gradle :app:assembleDevtest
+```
+
+Signing configuration for public release APKs is not stored in the repository.
 
 Or generate a local wrapper if preferred:
 
@@ -173,11 +213,15 @@ FFmpeg and the wrapper remain under their own applicable licenses. See
 
 ## Release and update model
 
-The production updater manifest lives at:
+The in-app updater has two channels, both read from the `main` branch:
 
-```text
-releases/update.json
-```
+- **Development** (`releases/development/release-manifest.json`):
+  release-signed development builds (`-dev` versions), starting with
+  0.8.0-dev.11.
+- **Stable** (`releases/update.json`): stable releases. This file is added with
+  the first stable release.
+
+DEV TEST builds never check for updates.
 
 Release APKs do **not** live in the repository. A release manifest points to the
 signed APK attached to the matching GitHub Release, for example:
@@ -186,8 +230,8 @@ signed APK attached to the matching GitHub Release, for example:
 https://github.com/MikereDD/Resound/releases/download/v0.8.0/Resound-v0.8.0.apk
 ```
 
-See [`releases/update.example.json`](releases/update.example.json) for the
-manifest structure and [`docs/RELEASING.md`](docs/RELEASING.md) for the complete
+See [`releases/release-manifest.example.json`](releases/release-manifest.example.json)
+for the manifest structure and [`docs/RELEASING.md`](docs/RELEASING.md) for the complete
 release workflow.
 
 ## Repository history
